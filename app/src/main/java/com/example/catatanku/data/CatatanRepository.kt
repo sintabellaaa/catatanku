@@ -1,55 +1,38 @@
 package com.example.catatanku.data
 
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.Flow
 
 /**
- * CatatanRepository bertindak sebagai sumber data tunggal (Single Source of Truth) untuk fitur catatan.
- * Mengelola penyimpanan dalam memori (in-memory data source) serta menyediakan StateFlow untuk reaktivitas data.
+ * Satu-satunya pintu data bagi ViewModel.
+ *
+ * ViewModel tidak tahu catatan berasal dari Room dan pengaturan berasal dari DataStore.
+ * Kalau sumbernya berganti, fungsi di kelas ini yang tetap dikenali lapisan atas.
  */
-class CatatanRepository {
-    // Penyimpanan internal daftar catatan dalam bentuk MutableList
-    private val data = mutableListOf<Catatan>()
+class CatatanRepository(
+    private val dao: CatatanDao,
+    private val pengaturan: PengaturanDataStore
+) {
+    val catatan: Flow<List<Catatan>> = dao.amatiSemua()
+    val namaPengguna: Flow<String> = pengaturan.namaPengguna
+    val tampilkanIsi: Flow<Boolean> = pengaturan.tampilkanIsi
 
-    // Penghitung ID otomatis untuk setiap catatan baru
-    private var idBerikutnya = 1
-
-    // StateFlow internal untuk menampung perubahan data daftar catatan
-    private val _catatan = MutableStateFlow<List<Catatan>>(emptyList())
-
-    // StateFlow publik yang dapat diobservasi oleh ViewModel
-    val catatan: StateFlow<List<Catatan>> = _catatan.asStateFlow()
-
-    /**
-     * Mensimulasikan pemuatan data awal dari database atau server dengan penundaan (delay).
-     */
-    suspend fun muatAwal() {
-        delay(600) // Simulasi jeda jaringan/disk I/O
-        _catatan.value = data.toList()
-    }
-
-    /**
-     * Menambahkan catatan baru ke dalam repositori.
-     *
-     * @param judul Judul catatan yang akan ditambahkan.
-     * @param isi Isi catatan yang akan ditambahkan.
-     */
     suspend fun tambah(judul: String, isi: String) {
-        delay(300) // Simulasi jeda proses penyimpanan
-        data.add(Catatan(id = idBerikutnya++, judul = judul, isi = isi))
-        _catatan.value = data.toList()
+        dao.sisipkan(Catatan(judul = judul, isi = isi))
     }
 
-    /**
-     * Menghapus catatan berdasarkan ID tertentu.
-     *
-     * @param id ID catatan yang ingin dihapus.
-     */
-    suspend fun hapus(id: Int) {
-        delay(200) // Simulasi jeda proses penghapusan
-        data.removeAll { it.id == id }
-        _catatan.value = data.toList()
+    suspend fun ubah(catatan: Catatan) {
+        dao.perbarui(catatan)
+    }
+
+    suspend fun hapus(id: Long) {
+        dao.hapusById(id)
+    }
+
+    suspend fun simpanNama(nama: String) {
+        pengaturan.simpanNama(nama)
+    }
+
+    suspend fun simpanTampilkanIsi(tampilkan: Boolean) {
+        pengaturan.simpanTampilkanIsi(tampilkan)
     }
 }

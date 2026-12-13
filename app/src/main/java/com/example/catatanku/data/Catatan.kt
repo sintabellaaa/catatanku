@@ -1,14 +1,22 @@
 package com.example.catatanku.data
 
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
 /**
- * Data class yang merepresentasikan entitas sebuah Catatan Kuliah.
+ * Entity Room: satu objek [Catatan] sama dengan satu baris di tabel `catatan`.
  *
- * @property id Nomor identifikasi unik untuk setiap catatan.
- * @property judul Judul atau topik dari catatan kuliah.
- * @property isi Rincian atau isi lengkap dari catatan kuliah.
+ * Nilai disimpan sebagai kolom SQLite, bukan sebagai objek Kotlin di memori.
+ * [id] dibuat otomatis oleh database. Nilai 0 berarti "belum punya id, buat yang baru".
+ * Waktu disimpan sebagai Long (milidetik), bukan tipe Date, supaya tidak perlu TypeConverter.
  */
+@Entity(tableName = "catatan")
 data class Catatan(
-    val id: Int,
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
     val judul: String,
-    val isi: String
+    val isi: String,
+    @ColumnInfo(name = "dibuat_pada")
+    val dibuatPada: Long = System.currentTimeMillis()
 )
